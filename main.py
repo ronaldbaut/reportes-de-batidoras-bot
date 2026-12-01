@@ -47,10 +47,11 @@ NUM_BATIDORAS = 5
 # Promedio = tiempo de reloj (llegada → culminación) / batidas. No se resta pausa:
 # la meta de 30 min salió de promedios históricos que ya incluyen las pausas normales.
 # N efectivo = las de todo el día + (horas parciales / horas de reloj).
-# Cada tramo parcial se recorta a ese reloj. Meta = 30 × 4 / N efectivo, a 1 decimal.
+# Cada tramo parcial se recorta a ese reloj. Meta = 30 + 5 × (4 − N efectivo), a 1 decimal.
 # El tope de máquinas (día completo + parciales) es NUM_BATIDORAS.
 META_MIN_POR_BATIDA = 30
 BATIDORAS_REF_PROMEDIO = 4
+MIN_EXTRA_POR_BATIDORA_FALTANTE = 5
  
 # ================== TEXTOS ==================
 TXT_CHECKLIST_ENCENDIDO = (
@@ -682,11 +683,13 @@ def _horas_desde_numero(valor) -> list | None:
 
 
 def meta_para_batidoras(n_ef: float):
-    """Meta a 1 decimal: 30 × 4 / batidoras efectivas."""
+    """Meta a 1 decimal: 30 + 5 × (4 − batidoras efectivas)."""
     n = float(n_ef)
     if n <= 0:
         return None
-    return float(f"{META_MIN_POR_BATIDA * BATIDORAS_REF_PROMEDIO / n:.1f}")
+    return float(
+        f"{META_MIN_POR_BATIDA + MIN_EXTRA_POR_BATIDORA_FALTANTE * (BATIDORAS_REF_PROMEDIO - n):.1f}"
+    )
 
 
 def _texto_batidoras_efectivas(dia: int, horas: list, n_ef: float) -> str:
@@ -729,7 +732,7 @@ def calcular_tiempo_por_batida(
     Promedio = (culminación − llegada) / batidas. No se resta ninguna pausa.
     Sin datos de batidoras, la meta es 30.
     Con datos: N efectivo = día completo + horas parciales / horas de reloj
-    (cada parcial se recorta a ese reloj) y la meta es 30 × 4 / N efectivo.
+    (cada parcial se recorta a ese reloj) y la meta es 30 + 5 × (4 − N efectivo).
     """
     t0 = parsear_hora_minutos(str(llegada or ""))
     t1 = parsear_hora_minutos(str(culminacion or ""), llegada_min=t0)

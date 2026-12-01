@@ -232,9 +232,15 @@ def test_la_meta_depende_de_las_batidoras_efectivas():
     assert "Pausa" not in main.formatear_calculo_batidas(base)
     assert "Meta (CMI)" in main.formatear_calculo_batidas(base)
 
+    assert main.MIN_EXTRA_POR_BATIDORA_FALTANTE == 5
     assert main.meta_para_batidoras(4) == 30
-    assert main.meta_para_batidoras(3) == 40
-    assert main.meta_para_batidoras(2) == 60
+    assert main.meta_para_batidoras(3) == 35
+    assert main.meta_para_batidoras(2) == 40
+    assert main.meta_para_batidoras(1) == 45
+    assert main.meta_para_batidoras(5) == 25
+    assert main.meta_para_batidoras(3.5) == 32.5
+    assert main.meta_para_batidoras(0) is None
+    assert main.meta_para_batidoras(-1) is None
 
     cuatro = main.calcular_tiempo_por_batida("7:00 am", "12:40 pm", 12, num_batidoras=4)
     assert cuatro["total_min"] == 340
@@ -252,29 +258,29 @@ def test_la_meta_depende_de_las_batidoras_efectivas():
 
     tres = main.calcular_tiempo_por_batida("7:00 am", "12:40 pm", 12, num_batidoras=3)
     assert tres["promedio"] == 340 / 12
-    assert tres["meta"] == 40
+    assert tres["meta"] == 35
     assert tres["cumplio"] is True
     texto_tres = main.formatear_calculo_batidas(tres)
     assert "Batidoras: 3 todo el día (equivale a 3,0)" in texto_tres
     assert "28,3 min por batida" in texto_tres
-    assert "Meta: **40,0 min**" in texto_tres
+    assert "Meta: **35,0 min**" in texto_tres
     assert tres["n_ef"] == 3
 
-    # 36 min queda por encima de 30 y dentro de la meta de 40.
+    # 36 min queda por encima de la meta de 35 (3 batidoras) y de la de 30.
     justo = main.calcular_tiempo_por_batida("7:00 am", "1:00 pm", 10, num_batidoras=3)
     assert justo["promedio"] == 36
-    assert justo["meta"] == 40
-    assert justo["cumplio"] is True
-    assert "4,0 min por debajo" in main.formatear_calculo_batidas(justo)
+    assert justo["meta"] == 35
+    assert justo["cumplio"] is False
+    assert "1,0 min por encima" in main.formatear_calculo_batidas(justo)
     con_cuatro = main.calcular_tiempo_por_batida("7:00 am", "1:00 pm", 10, num_batidoras=4)
     assert con_cuatro["cumplio"] is False
     assert con_cuatro["meta"] == 30
 
     dos = main.calcular_tiempo_por_batida("7:00 am", "12:40 pm", 12, num_batidoras=2)
     assert dos["promedio"] == 340 / 12
-    assert dos["meta"] == 60
+    assert dos["meta"] == 40
     assert dos["n_ef"] == 2
-    assert "Meta: **60,0 min**" in main.formatear_calculo_batidas(dos)
+    assert "Meta: **40,0 min**" in main.formatear_calculo_batidas(dos)
 
     ninguna = main.calcular_tiempo_por_batida(
         "7:00 am", "12:40 pm", 12, num_batidoras=0, horas_parciales=[]
@@ -310,26 +316,26 @@ def test_ejemplo_batidoras_parciales():
     tres = calc(3, [])
     assert tres["n_ef"] == 3
     assert tres["promedio"] == cuatro["promedio"]
-    assert tres["meta"] == 40
+    assert tres["meta"] == 35
 
     parcial = calc(3, [4])
     assert abs(parcial["n_ef"] - (3 + 4 / dia_h)) < 1e-9
     assert main._fmt_un_decimal(parcial["n_ef"]) == "3,7"
-    assert parcial["meta"] == 32.4
+    assert parcial["meta"] == 31.5
     assert parcial["promedio"] == 340 / 12
     texto = main.formatear_calculo_batidas(parcial)
     assert "Batidoras: 3 todo el día + 1 por 4 h (equivale a 3,7)" in texto
-    assert "Meta: **32,4 min**" in texto
+    assert "Meta: **31,5 min**" in texto
     assert "28,3 min por batida" in texto
 
     solo = calc(0, [4])
     assert abs(solo["n_ef"] - (4 / dia_h)) < 1e-9
     assert main._fmt_un_decimal(solo["n_ef"]) == "0,7"
-    assert solo["meta"] == 170
+    assert solo["meta"] == 46.5
     assert solo["promedio"] == 340 / 12
     texto_solo = main.formatear_calculo_batidas(solo)
     assert "Batidoras: 0 todo el día + 1 por 4 h (equivale a 0,7)" in texto_solo
-    assert "Meta: **170,0 min**" in texto_solo
+    assert "Meta: **46,5 min**" in texto_solo
 
     # 4:30 son 4,5 h. Una de 8 h se recorta al día neto y cuenta como 1.
     media = calc(0, ["4:30"])
@@ -338,7 +344,7 @@ def test_ejemplo_batidoras_parciales():
     capada = calc(0, [8])
     una = calc(1, [])
     assert abs(capada["n_ef"] - 1) < 1e-9
-    assert capada["meta"] == una["meta"] == 120
+    assert capada["meta"] == una["meta"] == 45
 
 
 def test_combinar_no_repite_si_ya_hay_hora():
